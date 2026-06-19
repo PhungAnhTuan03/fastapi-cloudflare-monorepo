@@ -1,0 +1,191 @@
+---
+import { courses } from "../lib/site-data";
+
+type SubjectOption = {
+	value: string;
+	label: string;
+};
+
+interface Props {
+	formId?: string;
+	defaultSubject?: string;
+	defaultMessage?: string;
+	submitLabel?: string;
+	showCourseOptions?: boolean;
+	compact?: boolean;
+}
+
+const {
+	formId = "contact-form",
+	defaultSubject = "",
+	defaultMessage = "",
+	submitLabel = "Gửi thông tin",
+	showCourseOptions = true,
+	compact = false,
+} = Astro.props;
+
+const baseSubjects: SubjectOption[] = [
+	{ value: "Tư vấn khóa học", label: "Tư vấn khóa học" },
+	{ value: "Học phí và lịch học", label: "Học phí và lịch học" },
+	{ value: "Đào tạo doanh nghiệp", label: "Đào tạo doanh nghiệp" },
+	{ value: "Hợp tác tuyển dụng", label: "Hợp tác tuyển dụng" },
+];
+
+const subjectOptions = showCourseOptions
+	? [
+			...baseSubjects,
+			...courses.map((course) => ({
+				value: `Tư vấn khóa học: ${course.title}`,
+				label: course.title,
+			})),
+		]
+	: baseSubjects;
+const apiBaseUrl = import.meta.env.PUBLIC_API_BASE_URL || "";
+const contactApiUrl = `${apiBaseUrl}/api/contact`;
+---
+
+<form
+	id={formId}
+	class:list={["lead-form", { "lead-form-compact": compact }]}
+	action={contactApiUrl}
+	method="POST"
+	data-contact-form
+>
+	<div class="form-honeypot" aria-hidden="true">
+		<label for={`${formId}-website`}>Website</label>
+		<input
+			type="text"
+			id={`${formId}-website`}
+			name="website"
+			tabindex="-1"
+			autocomplete="off"
+		/>
+	</div>
+
+	<div class="form-grid">
+		<div class="field">
+			<label for={`${formId}-name`}>Họ và tên</label>
+			<input id={`${formId}-name`} type="text" name="name" autocomplete="name" placeholder="Nguyễn Văn A" required />
+		</div>
+
+		<div class="field">
+			<label for={`${formId}-phone`}>Số điện thoại</label>
+			<input id={`${formId}-phone`} type="tel" name="phone" autocomplete="tel" placeholder="0901234567" />
+		</div>
+
+		<div class="field">
+			<label for={`${formId}-email`}>Email</label>
+			<input id={`${formId}-email`} type="email" name="email" autocomplete="email" placeholder="you@example.com" required />
+		</div>
+
+		<div class="field">
+			<label for={`${formId}-subject`}>Nhu cầu tư vấn</label>
+			<select id={`${formId}-subject`} name="subject">
+				<option value="">Chọn nội dung</option>
+				{
+					subjectOptions.map((option) => (
+						<option value={option.value} selected={option.value === defaultSubject}>
+							{option.label}
+						</option>
+					))
+				}
+			</select>
+		</div>
+
+		<div class="field full">
+			<label for={`${formId}-message`}>Nội dung</label>
+			<textarea id={`${formId}-message`} name="message" rows={compact ? 4 : 5} placeholder="Mục tiêu học tập hoặc khung giờ bạn muốn học" required>{defaultMessage}</textarea>
+		</div>
+	</div>
+
+	<button type="submit" class="btn btn-primary lead-form-submit">
+		<i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+		{submitLabel}
+	</button>
+	<p class="form-status" aria-live="polite" data-form-status></p>
+</form>
+
+<style>
+	.lead-form {
+		display: grid;
+		gap: 16px;
+	}
+
+	.lead-form-submit {
+		width: fit-content;
+	}
+
+	.lead-form-compact .lead-form-submit {
+		width: 100%;
+	}
+
+	@media (max-width: 640px) {
+		.lead-form-submit {
+			width: 100%;
+		}
+	}
+</style>
+
+<script>
+	for (const form of document.querySelectorAll("[data-contact-form]")) {
+		if (!(form instanceof HTMLFormElement) || form.dataset.bound === "true") {
+			continue;
+		}
+
+		form.dataset.bound = "true";
+		const status = form.querySelector("[data-form-status]");
+
+		form.addEventListener("submit", async (event) => {
+			event.preventDefault();
+
+			const submitButton = form.querySelector("button[type='submit']");
+			if (submitButton instanceof HTMLButtonElement) submitButton.disabled = true;
+
+			if (status instanceof HTMLElement) {
+				status.dataset.state = "";
+				status.textContent = "Đang gửi thông tin...";
+			}
+
+			try {
+				const body = new URLSearchParams();
+				for (const [key, value] of new FormData(form).entries()) {
+					if (typeof value === "string") body.append(key, value);
+				}
+
+				const response = await fetch("/api/contact", {
+					method: "POST",
+					body,
+					headers: {
+						"Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+					},
+				});
+				const result = (await response.json().catch(() => ({}))) as {
+					ok?: boolean;
+					message?: string;
+					resendId?: string;
+				};
+
+				if (!response.ok || result.ok === false) {
+					throw new Error(result.message || "Không gửi được liên hệ. Vui lòng thử lại.");
+				}
+
+				if (status instanceof HTMLElement) {
+					status.dataset.state = "success";
+					status.textContent =
+						result.resendId
+							? `${result.message || "Gửi thành công."} Mã Resend: ${result.resendId}`
+							: result.message || "Gửi thành công. Trung tâm sẽ phản hồi trong thời gian sớm nhất.";
+				}
+				form.reset();
+			} catch (error) {
+				if (status instanceof HTMLElement) {
+					status.dataset.state = "error";
+					status.textContent =
+						error instanceof Error ? error.message : "Lỗi kết nối. Vui lòng thử lại.";
+				}
+			} finally {
+				if (submitButton instanceof HTMLButtonElement) submitButton.disabled = false;
+			}
+		});
+	}
+</script>

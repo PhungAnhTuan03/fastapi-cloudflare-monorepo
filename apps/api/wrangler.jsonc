@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-business-fastapi",
+  "main": "src/entry.py",
+  "compatibility_date": "2026-06-18",
+  "compatibility_flags": ["python_workers"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "emdash-db",
+      "database_id": "c91a9b21-0b27-4b5d-b02f-b5f9d35379a8",
+      "migrations_dir": "../web/migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SESSION",
+      "id": "a22fa50148874453b65504572062810d"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "my-emdash-media"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "http://127.0.0.1:4322"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,698 @@
+---
+import ContactForm from "../components/ContactForm.astro";
+import Layout from "../layouts/Layout.astro";
+import { locations, site } from "../lib/site-data";
+
+const schema = {
+	"@context": "https://schema.org",
+	"@type": "ContactPage",
+	name: `Liên hệ ${site.name}`,
+	url: `${site.url}/lien-he`,
+	mainEntity: {
+		"@type": "EducationalOrganization",
+		name: site.name,
+		email: site.email,
+		telephone: site.phone,
+		address: site.address,
+	},
+};
+---
+
+<Layout
+	title={`Liên hệ ${site.name}`}
+	description="Gửi thông tin tư vấn khóa học, lịch học, học phí hoặc hợp tác đào tạo doanh nghiệp."
+	canonical={`${site.url}/lien-he`}
+	schema={schema}
+>
+	<section class="page-hero contact-hero">
+		<div class="container page-hero-grid">
+			<div>
+				<span class="page-kicker">
+					<i class="fa-solid fa-headset" aria-hidden="true"></i>
+					Liên hệ trung tâm
+				</span>
+				<h1 class="page-title">Đội tư vấn luôn sẵn sàng giúp bạn chọn đúng lộ trình.</h1>
+				<p class="page-lead">
+					Gửi thông tin bên dưới, trung tâm sẽ phản hồi qua email hoặc điện thoại. Bạn cũng có thể chọn cơ sở
+					gần nhất để được tư vấn lịch học phù hợp.
+				</p>
+			</div>
+			<div class="contact-card card">
+				<h2>Thông tin nhanh</h2>
+				<ul>
+					<li>
+						<i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+						<span>{site.address}</span>
+					</li>
+					<li>
+						<i class="fa-solid fa-phone" aria-hidden="true"></i>
+						<a href={`tel:${site.phone.replaceAll(" ", "")}`}>{site.phone}</a>
+					</li>
+					<li>
+						<i class="fa-solid fa-envelope" aria-hidden="true"></i>
+						<a href={`mailto:${site.email}`}>{site.email}</a>
+					</li>
+					<li>
+						<i class="fa-solid fa-clock" aria-hidden="true"></i>
+						<span>Thứ 2 - Chủ nhật, 8:00 - 21:00</span>
+					</li>
+				</ul>
+			</div>
+		</div>
+	</section>
+
+	<section class="section branch-section">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<p class="section-eyebrow">Hệ thống cơ sở</p>
+					<h2 class="section-title">Chọn cơ sở gần bạn để được tư vấn lịch học phù hợp.</h2>
+					<p class="section-lead">
+						Dữ liệu chi nhánh đã được chuẩn hóa để có thể mở rộng thành landing page địa phương cho SEO local.
+					</p>
+				</div>
+			</div>
+			<div class="branch-grid">
+				{locations.map((location) => (
+					<article class="branch-card">
+						<span>{location.province}</span>
+						<h3>{location.name}</h3>
+						<p>{location.address}</p>
+						<a href={`tel:${location.phone.replaceAll(" ", "")}`}>
+							<i class="fa-solid fa-phone" aria-hidden="true"></i>
+							{location.phone}
+						</a>
+					</article>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<section class="section contact-section">
+		<div class="container contact-grid">
+			<div class="contact-copy">
+				<p class="section-eyebrow">Tư vấn cá nhân hóa</p>
+				<h2 class="section-title">Bạn đang cần học gì?</h2>
+				<p class="section-lead">
+					Chọn khóa học quan tâm hoặc ghi rõ mục tiêu của bạn. Mentor sẽ gợi ý lộ trình, lịch học, học phí và
+					đầu ra phù hợp.
+				</p>
+
+				<div class="support-grid">
+					<div class="support-item">
+						<i class="fa-solid fa-route" aria-hidden="true"></i>
+						<strong>Lộ trình rõ ràng</strong>
+						<span>Tư vấn theo mục tiêu, trình độ và thời gian học thực tế.</span>
+					</div>
+					<div class="support-item">
+						<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+						<strong>Dữ liệu an toàn</strong>
+						<span>Không công khai thông tin liên hệ của học viên.</span>
+					</div>
+					<div class="support-item">
+						<i class="fa-solid fa-reply" aria-hidden="true"></i>
+						<strong>Phản hồi nhanh</strong>
+						<span>Ưu tiên phản hồi trong ngày làm việc.</span>
+					</div>
+				</div>
+			</div>
+
+			<div class="contact-form-panel card">
+				<h2>Gửi yêu cầu tư vấn</h2>
+				<ContactForm
+					formId="contact-page-form"
+					submitLabel="Gửi liên hệ"
+					defaultMessage="Tôi muốn được tư vấn khóa học phù hợp với mục tiêu hiện tại."
+				/>
+			</div>
+		</div>
+	</section>
+</Layout>
+
+<style>
+	.contact-card {
+		padding: 26px;
+	}
+
+	.contact-card h2,
+	.contact-form-panel h2 {
+		margin: 0 0 18px;
+		font-size: 1.35rem;
+	}
+
+	.contact-card ul {
+		display: grid;
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.contact-card li {
+		display: grid;
+		grid-template-columns: 30px 1fr;
+		gap: 10px;
+		color: var(--muted);
+	}
+
+	.contact-card i {
+		color: var(--primary);
+		margin-top: 4px;
+	}
+
+	.contact-card a {
+		color: var(--ink);
+		font-weight: 900;
+		text-decoration: none;
+	}
+
+	.branch-section {
+		background: #fff;
+	}
+
+	.branch-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 16px;
+	}
+
+	.branch-card {
+		min-height: 190px;
+		padding: 20px;
+		border: 1px solid var(--line);
+		border-radius: 20px;
+		background: #fff;
+		box-shadow: var(--shadow-xs);
+		transition:
+			transform 220ms ease,
+			box-shadow 220ms ease,
+			border-color 220ms ease;
+	}
+
+	.branch-card:hover {
+		transform: translateY(-4px);
+		border-color: rgb(215 53 42 / 0.28);
+		box-shadow: var(--shadow-md);
+	}
+
+	.branch-card span {
+		display: inline-flex;
+		padding: 6px 10px;
+		border-radius: 999px;
+		background: rgb(215 53 42 / 0.08);
+		color: var(--primary);
+		font-size: 0.82rem;
+		font-weight: 900;
+	}
+
+	.branch-card h3 {
+		margin: 14px 0 8px;
+		font-size: 1.06rem;
+		line-height: 1.25;
+	}
+
+	.branch-card p {
+		margin: 0 0 16px;
+		color: var(--muted);
+		line-height: 1.55;
+	}
+
+	.branch-card a {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--ink);
+		font-weight: 900;
+		text-decoration: none;
+	}
+
+	.contact-section {
+		background: linear-gradient(180deg, #f2f0e8, #fffdfa);
+	}
+
+	.contact-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
+		gap: 34px;
+		align-items: start;
+	}
+
+	.support-grid {
+		display: grid;
+		gap: 14px;
+		margin-top: 30px;
+	}
+
+	.support-item {
+		display: grid;
+		grid-template-columns: 44px 1fr;
+		gap: 8px 14px;
+		align-items: start;
+		padding: 16px;
+		border: 1px solid var(--line);
+		border-radius: 18px;
+		background: #fff;
+	}
+
+	.support-item i {
+		grid-row: span 2;
+		width: 44px;
+		height: 44px;
+		display: inline-grid;
+		place-items: center;
+		border-radius: 14px;
+		background: rgb(215 53 42 / 0.1);
+		color: var(--primary);
+	}
+
+	.support-item strong {
+		line-height: 1.2;
+	}
+
+	.support-item span {
+		color: var(--muted);
+	}
+
+	.contact-form-panel {
+		padding: 28px;
+	}
+
+	@media (max-width: 900px) {
+		.branch-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.contact-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 620px) {
+		.branch-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.contact-card,
+	.contact-form-panel {
+		border-left: 5px solid var(--primary);
+	}
+
+	.branch-card {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.branch-card::after {
+		position: absolute;
+		right: 14px;
+		bottom: 14px;
+		width: 48px;
+		height: 9px;
+		content: "";
+		background: repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 8px);
+		opacity: 0.1;
+	}
+
+	.branch-card:nth-child(3n + 2) {
+		transform: translateY(18px);
+	}
+
+	.support-item {
+		border-left: 5px solid var(--primary);
+	}
+
+	@media (max-width: 900px) {
+		.branch-card:nth-child(3n + 2) {
+			transform: none;
+		}
+	}
+
+	.contact-hero {
+		padding-top: clamp(76px, 8vw, 116px);
+	}
+
+	.contact-card,
+	.contact-form-panel,
+	.branch-card,
+	.support-item {
+		border-radius: 8px !important;
+	}
+
+	.branch-section {
+		padding-top: clamp(86px, 9vw, 122px);
+		scroll-margin-top: 120px;
+	}
+
+	.branch-section .section-head {
+		align-items: start;
+		margin-bottom: 28px;
+		padding-bottom: 22px;
+		border-bottom: 1px solid rgb(17 17 17 / 0.14);
+	}
+
+	.branch-section .section-title {
+		max-width: 960px;
+	}
+
+	.branch-grid {
+		counter-reset: branch-card;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		gap: 14px;
+		align-items: stretch;
+	}
+
+	.branch-card {
+		counter-increment: branch-card;
+		grid-column: span 4;
+		min-height: 214px;
+		display: grid;
+		align-content: space-between;
+		padding: 20px;
+		background:
+			linear-gradient(90deg, rgb(215 53 42 / 0.1) 0 5px, transparent 5px),
+			linear-gradient(rgb(17 17 17 / 0.026) 1px, transparent 1px),
+			linear-gradient(90deg, rgb(17 17 17 / 0.026) 1px, transparent 1px),
+			rgb(255 255 255 / 0.9) !important;
+		background-size: auto, 18px 18px, 18px 18px, auto !important;
+	}
+
+	.branch-card::before {
+		content: counter(branch-card, decimal-leading-zero);
+		position: absolute;
+		top: 16px;
+		right: 18px;
+		color: rgb(17 17 17 / 0.22);
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		font-weight: 800;
+	}
+
+	.branch-card:nth-child(6n + 1),
+	.branch-card:nth-child(6n + 4) {
+		grid-column: span 5;
+	}
+
+	.branch-card:nth-child(6n + 2),
+	.branch-card:nth-child(6n + 5) {
+		grid-column: span 3;
+	}
+
+	.branch-card:nth-child(3n + 2) {
+		transform: translateY(14px);
+	}
+
+	.branch-card span {
+		border-radius: 4px !important;
+		background: var(--primary) !important;
+		color: #fff !important;
+	}
+
+	.branch-card h3 {
+		max-width: calc(100% - 52px);
+		font-size: clamp(1.06rem, 1.4vw, 1.28rem);
+	}
+
+	.branch-card a {
+		width: fit-content;
+		min-height: 36px;
+		padding: 0 10px;
+		border: 1px solid rgb(17 17 17 / 0.14);
+		border-radius: 4px;
+		background: rgb(242 240 232 / 0.74);
+		transition:
+			color 260ms var(--motion-ease),
+			transform 260ms var(--motion-ease),
+			border-color 260ms var(--motion-ease);
+	}
+
+	.branch-card a:hover {
+		border-color: rgb(215 53 42 / 0.34);
+		color: var(--primary);
+		transform: translateY(-2px);
+	}
+
+	.support-item {
+		background:
+			linear-gradient(90deg, var(--primary) 0 5px, transparent 5px),
+			rgb(255 255 255 / 0.88) !important;
+	}
+
+	@media (max-width: 980px) {
+		.branch-card,
+		.branch-card:nth-child(6n + 1),
+		.branch-card:nth-child(6n + 2),
+		.branch-card:nth-child(6n + 4),
+		.branch-card:nth-child(6n + 5) {
+			grid-column: span 6;
+		}
+	}
+
+	@media (max-width: 620px) {
+		.contact-hero {
+			padding-top: 58px;
+		}
+
+		.branch-section {
+			padding-top: 58px;
+		}
+
+		.branch-card,
+		.branch-card:nth-child(6n + 1),
+		.branch-card:nth-child(6n + 2),
+		.branch-card:nth-child(6n + 4),
+		.branch-card:nth-child(6n + 5) {
+			grid-column: 1 / -1;
+		}
+
+		.branch-card:nth-child(3n + 2) {
+			transform: none;
+		}
+	}
+
+	/* Equalized branch cards requested after visual QA. */
+	.branch-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 16px;
+	}
+
+	.branch-card,
+	.branch-card:nth-child(6n + 1),
+	.branch-card:nth-child(6n + 2),
+	.branch-card:nth-child(6n + 4),
+	.branch-card:nth-child(6n + 5) {
+		grid-column: auto;
+		min-height: 236px;
+		display: grid;
+		grid-template-rows: auto auto 1fr auto;
+		align-content: stretch;
+		transform: none;
+	}
+
+	.branch-card:hover {
+		transform: translateY(-3px);
+	}
+
+	.branch-card:nth-child(3n + 2) {
+		transform: none;
+	}
+
+	.branch-card h3 {
+		display: -webkit-box;
+		max-width: calc(100% - 54px);
+		min-height: 3.1em;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	.branch-card p {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+	}
+
+	.branch-card a {
+		align-self: end;
+	}
+
+	@media (max-width: 980px) {
+		.branch-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.branch-card,
+		.branch-card:nth-child(6n + 1),
+		.branch-card:nth-child(6n + 2),
+		.branch-card:nth-child(6n + 4),
+		.branch-card:nth-child(6n + 5) {
+			grid-column: auto;
+		}
+	}
+
+	@media (max-width: 620px) {
+		.branch-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<style>
+	.contact-hero {
+		padding-top: clamp(64px, 8vw, 96px);
+		background: var(--surface) !important;
+	}
+
+	.contact-card,
+	.contact-form-panel,
+	.branch-card,
+	.support-item {
+		border: 1px solid var(--line) !important;
+		border-radius: 18px !important;
+		background: var(--surface) !important;
+		background-image: none !important;
+		box-shadow: none !important;
+	}
+
+	.contact-card,
+	.contact-form-panel {
+		border-left: 1px solid var(--line) !important;
+	}
+
+	.contact-card h2,
+	.contact-form-panel h2 {
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+
+	.branch-section {
+		padding-top: clamp(64px, 7vw, 96px);
+		background: var(--soft) !important;
+	}
+
+	.branch-section .section-head {
+		margin-bottom: 32px;
+		padding-bottom: 0;
+		border-bottom: 0;
+	}
+
+	.branch-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+		align-items: stretch;
+	}
+
+	.branch-card,
+	.branch-card:nth-child(6n + 1),
+	.branch-card:nth-child(6n + 2),
+	.branch-card:nth-child(6n + 4),
+	.branch-card:nth-child(6n + 5),
+	.branch-card:nth-child(3n + 2) {
+		grid-column: auto;
+		min-height: 230px;
+		display: grid;
+		grid-template-rows: auto auto 1fr auto;
+		gap: 12px;
+		align-content: stretch;
+		padding: 22px;
+		transform: none;
+	}
+
+	.branch-card::before,
+	.branch-card::after {
+		display: none;
+	}
+
+	.branch-card:hover,
+	.branch-card:nth-child(3n + 2):hover {
+		border-color: #b7d6f5 !important;
+		box-shadow: none !important;
+		transform: translateY(-2px);
+	}
+
+	.branch-card span {
+		padding: 0;
+		border: 0;
+		border-radius: 0 !important;
+		background: transparent !important;
+		color: var(--primary) !important;
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+
+	.branch-card h3 {
+		max-width: none;
+		min-height: 2.6em;
+		margin: 0;
+		font-size: 1.15rem;
+		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.02em;
+	}
+
+	.branch-card p {
+		margin: 0;
+		line-height: 1.6;
+		-webkit-line-clamp: 3;
+	}
+
+	.branch-card a {
+		min-height: 44px;
+		align-self: end;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--primary);
+		font-weight: 600;
+	}
+
+	.branch-card a:hover {
+		border-color: transparent;
+		color: var(--primary-strong);
+		transform: none;
+	}
+
+	.contact-section {
+		background: var(--surface) !important;
+	}
+
+	.support-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 12px;
+	}
+
+	.support-item {
+		grid-template-columns: 44px 1fr;
+		border-left: 1px solid var(--line) !important;
+		padding: 18px;
+	}
+
+	.support-item i {
+		border-radius: 50%;
+		background: var(--soft);
+		color: var(--primary);
+	}
+
+	@media (max-width: 1040px) {
+		.branch-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.support-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 620px) {
+		.contact-hero,
+		.branch-section {
+			padding-top: 56px;
+		}
+
+		.branch-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

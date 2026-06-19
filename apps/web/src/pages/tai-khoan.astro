@@ -1,0 +1,507 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { site } from "../lib/site-data";
+
+const schema = {
+	"@context": "https://schema.org",
+	"@type": "ProfilePage",
+	name: "Tai khoan hoc vien",
+	url: `${site.url}/tai-khoan`,
+};
+---
+
+<Layout
+	title="Tai khoan nguoi dung"
+	description="Trang tai khoan de quan ly ho so, vao dashboard giang vien hoac marketplace khoa hoc."
+	canonical={`${site.url}/tai-khoan`}
+	schema={schema}
+>
+	<section class="account-section">
+		<div class="container account-grid">
+			<div class="account-panel card">
+				<span class="page-kicker">
+					<i class="fa-solid fa-user-graduate" aria-hidden="true"></i>
+					Tai khoan
+				</span>
+				<h1>Khong gian nguoi dung</h1>
+				<p data-account-intro>Dang kiem tra phien dang nhap...</p>
+
+				<div class="account-user" data-account-user hidden>
+					<div class="avatar" data-user-initial>SV</div>
+					<div>
+						<strong data-user-name>Hoc vien</strong>
+						<span data-user-email>email@example.com</span>
+						<small data-user-role>Vai tro: hoc vien</small>
+					</div>
+				</div>
+
+				<div class="account-actions">
+					<a href="#" class="btn btn-secondary" data-profile-link>
+						<i class="fa-solid fa-id-card" aria-hidden="true"></i>
+						Xem ho so
+					</a>
+					<a href="/giang-vien/dashboard" class="btn btn-primary" data-instructor-link hidden>
+						<i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
+						Dashboard giang vien
+					</a>
+					<a href="/admin" class="btn btn-primary" data-admin-link hidden>
+						<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+						Admin Center
+					</a>
+					<a href="/marketplace" class="btn btn-primary" data-student-link hidden>
+						<i class="fa-solid fa-store" aria-hidden="true"></i>
+						Mua khoa hoc
+					</a>
+					<a href="/dang-ky-tu-van" class="btn btn-secondary">
+						<i class="fa-solid fa-headset" aria-hidden="true"></i>
+						Dang ky tu van
+					</a>
+					<button class="btn btn-ghost" type="button" data-logout hidden>
+						<i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+						Dang xuat
+					</button>
+				</div>
+
+				<form class="profile-form" data-profile-form hidden>
+					<h2>Cap nhat ho so</h2>
+					<div class="avatar-uploader">
+						<div class="avatar-preview" data-avatar-preview>
+							<span data-avatar-preview-initial>SV</span>
+							<img data-avatar-preview-img alt="Avatar preview" hidden />
+						</div>
+						<div>
+							<label class="upload-button" for="profile-avatar-file">
+								<i class="fa-solid fa-image" aria-hidden="true"></i>
+								Chon anh avatar
+							</label>
+							<input id="profile-avatar-file" name="avatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-avatar-file />
+							<input name="avatarUrl" type="hidden" data-avatar-url />
+							<p>PNG, JPG, WebP hoac GIF. Nen dung anh vuong de avatar hien thi dep nhat.</p>
+						</div>
+					</div>
+					<div class="field">
+						<label for="profile-headline">Tieu de ho so</label>
+						<input id="profile-headline" name="headline" placeholder="Vi du: Mentor Excel / Hoc vien Web Fullstack" />
+					</div>
+					<div class="field">
+						<label for="profile-bio">Gioi thieu</label>
+						<textarea id="profile-bio" name="bio" rows="4" placeholder="Gioi thieu kinh nghiem, muc tieu hoc tap hoac phuong phap giang day"></textarea>
+					</div>
+					<div class="form-grid">
+						<div class="field">
+							<label for="profile-expertise">Chuyen mon</label>
+							<input id="profile-expertise" name="expertise" placeholder="Excel, React, AutoCAD..." />
+						</div>
+					</div>
+					<div class="field">
+						<label for="profile-website">Website ca nhan</label>
+						<input id="profile-website" name="websiteUrl" type="url" placeholder="https://..." />
+					</div>
+					<button class="btn btn-primary" type="submit">Luu ho so</button>
+					<p class="form-status" data-profile-status></p>
+				</form>
+			</div>
+
+			<div class="account-links">
+				<a href="/marketplace" class="account-link card">
+					<i class="fa-solid fa-store" aria-hidden="true"></i>
+					<span>
+						<strong>Marketplace khoa hoc</strong>
+						<small>Mua khoa hoc cua giang vien de mo profile day du va nhan tin rieng.</small>
+					</span>
+				</a>
+				<a href="/giang-vien/dashboard" class="account-link card">
+					<i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
+					<span>
+						<strong>Trang rieng giang vien</strong>
+						<small>Tao khoa hoc, dang bai giang va tai lieu len ban cho hoc vien.</small>
+					</span>
+				</a>
+				<a href="/lien-he" class="account-link card">
+					<i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+					<span>
+						<strong>Lien he trung tam</strong>
+						<small>Tim co so gan ban va kenh ho tro phu hop.</small>
+					</span>
+				</a>
+			</div>
+		</div>
+	</section>
+</Layout>
+
+<script>
+	type CurrentUserResponse = {
+		ok?: boolean;
+		user?: {
+			id?: string;
+			fullName?: string;
+			email?: string;
+			role?: string;
+		} | null;
+	};
+	type ProfileResponse = {
+		ok?: boolean;
+		profile?: {
+			headline?: string | null;
+			bio?: string | null;
+			avatarUrl?: string | null;
+			expertise?: string | null;
+			websiteUrl?: string | null;
+		} | null;
+	};
+	type UploadResponse = {
+		success?: boolean;
+		url?: string;
+		error?: string;
+	};
+
+	const intro = document.querySelector("[data-account-intro]");
+	const userBox = document.querySelector("[data-account-user]");
+	const userInitial = document.querySelector("[data-user-initial]");
+	const userName = document.querySelector("[data-user-name]");
+	const userEmail = document.querySelector("[data-user-email]");
+	const userRole = document.querySelector("[data-user-role]");
+	const logoutButton = document.querySelector("[data-logout]");
+	const profileForm = document.querySelector("[data-profile-form]");
+	const profileStatus = document.querySelector("[data-profile-status]");
+	const profileLink = document.querySelector("[data-profile-link]");
+	const instructorLink = document.querySelector("[data-instructor-link]");
+	const adminLink = document.querySelector("[data-admin-link]");
+	const studentLink = document.querySelector("[data-student-link]");
+	const avatarFile = document.querySelector("[data-avatar-file]");
+	const avatarUrl = document.querySelector("[data-avatar-url]");
+	const avatarPreviewImg = document.querySelector("[data-avatar-preview-img]");
+	const avatarPreviewInitial = document.querySelector("[data-avatar-preview-initial]");
+	const headlineInput = document.querySelector("#profile-headline");
+	const bioInput = document.querySelector("#profile-bio");
+	const expertiseInput = document.querySelector("#profile-expertise");
+	const websiteInput = document.querySelector("#profile-website");
+
+	function setText(target: Element | null, value: string) {
+		if (target instanceof HTMLElement) target.textContent = value;
+	}
+
+	function setAvatarPreview(url?: string | null, fallback = "SV") {
+		setText(avatarPreviewInitial, fallback.slice(0, 2).toUpperCase());
+		if (avatarPreviewImg instanceof HTMLImageElement && avatarPreviewInitial instanceof HTMLElement) {
+			if (url) {
+				avatarPreviewImg.src = url;
+				avatarPreviewImg.hidden = false;
+				avatarPreviewInitial.hidden = true;
+			} else {
+				avatarPreviewImg.hidden = true;
+				avatarPreviewInitial.hidden = false;
+			}
+		}
+		if (avatarUrl instanceof HTMLInputElement) avatarUrl.value = url || "";
+	}
+
+	async function loadProfile(fullName: string) {
+		const response = await fetch("/api/profile");
+		if (!response.ok) return;
+		const result = (await response.json()) as ProfileResponse;
+		const profile = result.profile;
+		if (!profile) return;
+
+		if (headlineInput instanceof HTMLInputElement) headlineInput.value = profile.headline || "";
+		if (bioInput instanceof HTMLTextAreaElement) bioInput.value = profile.bio || "";
+		if (expertiseInput instanceof HTMLInputElement) expertiseInput.value = profile.expertise || "";
+		if (websiteInput instanceof HTMLInputElement) websiteInput.value = profile.websiteUrl || "";
+		setAvatarPreview(profile.avatarUrl, fullName || "SV");
+	}
+
+	async function loadCurrentUser() {
+		const response = await fetch("/api/auth/me");
+		const result = (await response.json()) as CurrentUserResponse;
+
+		if (!result.user) {
+			setText(intro, "Ban chua dang nhap. Hay dang nhap hoac tao tai khoan de tiep tuc.");
+			window.setTimeout(() => {
+				window.location.href = "/dang-nhap";
+			}, 900);
+			return;
+		}
+
+		setText(intro, "Ban da dang nhap. Hay cap nhat ho so truoc khi hoc tap hoac giang day.");
+		setText(userName, result.user.fullName || "Nguoi dung");
+		setText(userEmail, result.user.email || "");
+		setText(userRole, result.user.role === "admin" ? "Vai tro: admin" : result.user.role === "instructor" ? "Vai tro: giang vien" : "Vai tro: hoc vien");
+		setText(userInitial, (result.user.fullName || "SV").slice(0, 2).toUpperCase());
+		setAvatarPreview(null, result.user.fullName || "SV");
+
+		if (profileLink instanceof HTMLAnchorElement && result.user.id) {
+			profileLink.href = `/ho-so/${result.user.id}`;
+		}
+		if (instructorLink instanceof HTMLElement) instructorLink.hidden = result.user.role !== "instructor";
+		if (adminLink instanceof HTMLElement) adminLink.hidden = result.user.role !== "admin";
+		if (studentLink instanceof HTMLElement) studentLink.hidden = result.user.role !== "student";
+		if (userBox instanceof HTMLElement) userBox.hidden = false;
+		if (logoutButton instanceof HTMLElement) logoutButton.hidden = false;
+		if (profileForm instanceof HTMLElement) profileForm.hidden = false;
+		await loadProfile(result.user.fullName || "SV");
+	}
+
+	if (logoutButton instanceof HTMLButtonElement) {
+		logoutButton.addEventListener("click", async () => {
+			await fetch("/api/auth/logout", { method: "POST" });
+			window.location.href = "/dang-nhap";
+		});
+	}
+
+	if (profileForm instanceof HTMLFormElement) {
+		profileForm.addEventListener("submit", async (event) => {
+			event.preventDefault();
+			if (profileStatus instanceof HTMLElement) profileStatus.textContent = "Dang luu ho so...";
+
+			if (avatarFile instanceof HTMLInputElement && avatarFile.files?.[0]) {
+				if (profileStatus instanceof HTMLElement) profileStatus.textContent = "Dang upload avatar...";
+				const uploadBody = new FormData();
+				uploadBody.set("file", avatarFile.files[0]);
+				const uploadResponse = await fetch("/api/upload", {
+					method: "POST",
+					body: uploadBody,
+				});
+				const uploadResult = (await uploadResponse.json()) as UploadResponse;
+				if (!uploadResponse.ok || !uploadResult.url) {
+					setText(profileStatus, uploadResult.error || "Khong upload duoc avatar.");
+					return;
+				}
+				if (avatarUrl instanceof HTMLInputElement) avatarUrl.value = uploadResult.url;
+			}
+
+			const formData = new FormData(profileForm);
+			formData.delete("avatarFile");
+			const payload = Object.fromEntries(formData);
+			const response = await fetch("/api/profile", {
+				method: "PATCH",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(payload),
+			});
+			const result = (await response.json()) as { message?: string };
+			setText(profileStatus, result.message || (response.ok ? "Da luu ho so." : "Khong luu duoc ho so."));
+			if (response.ok && avatarFile instanceof HTMLInputElement) avatarFile.value = "";
+		});
+	}
+
+	if (avatarFile instanceof HTMLInputElement) {
+		avatarFile.addEventListener("change", () => {
+			const file = avatarFile.files?.[0];
+			if (!file) return;
+			setAvatarPreview(URL.createObjectURL(file), "SV");
+		});
+	}
+
+	loadCurrentUser().catch(() => {
+		setText(intro, "Khong kiem tra duoc phien dang nhap. Vui long thu lai.");
+	});
+</script>
+
+<style>
+	.account-section {
+		padding: 44px 0 34px;
+		background:
+			radial-gradient(circle at 0% 0%, rgb(96 165 250 / 0.14), transparent 24rem),
+			linear-gradient(180deg, #f8fafc 0%, #ffffff 56%, #f8fafc 100%);
+	}
+
+	.account-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+		gap: 18px;
+		align-items: start;
+	}
+
+	.account-panel {
+		padding: 24px;
+		border-radius: 24px;
+		box-shadow: 0 18px 42px rgb(37 99 235 / 0.08);
+	}
+
+	.account-panel h1 {
+		margin: 0;
+		font-size: clamp(2rem, 3.3vw, 3.35rem);
+		line-height: 1.08;
+		letter-spacing: 0;
+	}
+
+	.account-panel p {
+		max-width: 660px;
+		margin: 16px 0 0;
+		color: var(--muted);
+	}
+
+	.account-user {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		margin-top: 20px;
+		padding: 14px;
+		border: 1px solid var(--line);
+		border-radius: 20px;
+		background: linear-gradient(180deg, #ffffff, #f8fafc);
+	}
+
+	.avatar {
+		width: 50px;
+		height: 50px;
+		display: inline-grid;
+		place-items: center;
+		border-radius: 16px;
+		background: linear-gradient(135deg, var(--primary), var(--secondary));
+		color: #fff;
+		font-weight: 900;
+	}
+
+	.account-user strong,
+	.account-user span,
+	.account-user small {
+		display: block;
+	}
+
+	.account-user span,
+	.account-user small {
+		color: var(--muted);
+	}
+
+	.account-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		margin-top: 20px;
+	}
+
+	.profile-form {
+		display: grid;
+		gap: 13px;
+		margin-top: 22px;
+		padding-top: 22px;
+		border-top: 1px solid var(--line);
+	}
+
+	.profile-form h2 {
+		margin: 0;
+	}
+
+	.avatar-uploader {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		padding: 14px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		background: linear-gradient(180deg, #ffffff, #f8fafc);
+	}
+
+	.avatar-preview {
+		width: 78px;
+		height: 78px;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		flex: 0 0 auto;
+		border-radius: 20px;
+		background: linear-gradient(135deg, var(--primary), var(--secondary));
+		color: #fff;
+		font-size: 1.45rem;
+		font-weight: 900;
+		box-shadow: var(--shadow-sm);
+	}
+
+	.avatar-preview img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.avatar-uploader input[type="file"] {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+
+	.upload-button {
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+		min-height: 42px;
+		padding: 10px 14px;
+		border-radius: 999px;
+		background: var(--primary);
+		color: #fff;
+		font-weight: 900;
+		cursor: pointer;
+		box-shadow: var(--shadow-blue);
+	}
+
+	.avatar-uploader p {
+		margin: 10px 0 0;
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+
+	.account-links {
+		display: grid;
+		gap: 12px;
+		position: sticky;
+		top: 90px;
+	}
+
+	.account-link {
+		display: flex;
+		gap: 14px;
+		padding: 16px;
+		border-radius: 22px;
+		color: inherit;
+		text-decoration: none;
+		transition:
+			transform 300ms ease,
+			border-color 300ms ease,
+			box-shadow 300ms ease;
+	}
+
+	.account-link:hover {
+		transform: translateY(-3px);
+		border-color: rgb(37 99 235 / 0.22);
+		box-shadow: var(--shadow-md);
+	}
+
+	.account-link i {
+		width: 40px;
+		height: 40px;
+		display: inline-grid;
+		place-items: center;
+		flex: 0 0 auto;
+		border-radius: 14px;
+		background: rgb(37 99 235 / 0.1);
+		color: var(--primary);
+	}
+
+	.account-link strong,
+	.account-link small {
+		display: block;
+	}
+
+	.account-link small {
+		color: var(--muted);
+		line-height: 1.45;
+	}
+
+	@media (max-width: 860px) {
+		.account-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.account-links {
+			position: static;
+		}
+	}
+
+	@media (max-width: 560px) {
+		.avatar-uploader {
+			align-items: start;
+			flex-direction: column;
+		}
+	}
+</style>
