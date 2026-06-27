@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.database import all_rows, execute, one
+from core.database import all_rows, one
 from core.security import current_user, optional_user
 
 
@@ -52,5 +52,4 @@ async def purchase(course_id: str, user: dict = Depends(current_user)) -> dict:
     course = await one("SELECT * FROM instructor_courses WHERE public_id = ? AND status = 'published'", (course_id,))
     if not course:
         raise HTTPException(status_code=404, detail="Khong tim thay khoa hoc.")
-    await execute("INSERT OR IGNORE INTO course_purchases (student_id, course_id, instructor_id, status, amount, currency) VALUES (?, ?, ?, 'active', ?, ?)", (user["id"], course["id"], course["instructor_id"], course["price"], course["currency"]))
-    return {"ok": True, "course": course, "message": "Dang ky khoa hoc thanh cong."}
+    raise HTTPException(status_code=409, detail="Hay thanh toan khoa hoc qua /api/payments/momo/create.")

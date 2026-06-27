@@ -1,10 +1,11 @@
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 
 from core.database import all_rows, execute, one
+from core.rate_limit import enforce_rate_limit
 from core.security import current_user
 
 
@@ -12,15 +13,15 @@ router = APIRouter(prefix="/api/business", tags=["business"])
 
 
 class LeadPayload(BaseModel):
-    fullName: str = ""
-    phone: str = ""
-    email: str = ""
-    courseSlug: str = ""
-    locationSlug: str = ""
-    preferredTime: str = ""
-    message: str = ""
-    sourcePath: str = ""
-    website: str = ""
+    fullName: str = Field(default="", max_length=120)
+    phone: str = Field(default="", max_length=30)
+    email: str = Field(default="", max_length=254)
+    courseSlug: str = Field(default="", max_length=160)
+    locationSlug: str = Field(default="", max_length=160)
+    preferredTime: str = Field(default="", max_length=120)
+    message: str = Field(default="", max_length=5000)
+    sourcePath: str = Field(default="", max_length=500)
+    website: str = Field(default="", max_length=200)
 
 
 def require_admin(user: dict) -> None:
@@ -29,7 +30,8 @@ def require_admin(user: dict) -> None:
 
 
 @router.post("/leads")
-async def create_lead(payload: LeadPayload) -> dict:
+async def create_lead(payload: LeadPayload, request: Request) -> dict:
+    await enforce_rate_limit(request, "business-lead", 8, 600)
     if payload.website:
         return {"ok": True, "id": "ignored"}
     if len(payload.fullName.strip()) < 2 or len(payload.phone.replace(" ", "")) < 9:
@@ -68,7 +70,7 @@ async def student_portal() -> dict:
 
 
 @router.get("/admin/leads")
-async def admin_leads(status: str | None = None, limit: int = 100, user: dict = Depends(current_user)) -> dict:
+async def admin_leads(status: str | None = None, limit: int = Query(default=100, ge=1, le=250), user: dict = Depends(current_user)) -> dict:
     require_admin(user)
     if status:
         leads = await all_rows("SELECT * FROM business_leads WHERE status = ? ORDER BY created_at DESC LIMIT ?", (status, min(limit, 250)))
@@ -86,6 +88,8 @@ class LeadUpdate(BaseModel):
 @router.patch("/admin/leads/{lead_id}")
 async def update_lead(lead_id: int, payload: LeadUpdate, user: dict = Depends(current_user)) -> dict:
     require_admin(user)
+    if payload.status not in {"new", "contacted", "consulting", "scheduled", "qualified", "won", "lost"}:
+        raise HTTPException(status_code=400, detail="Trang thai lead khong hop le.")
     existing = await one("SELECT id FROM business_leads WHERE id = ?", (lead_id,))
     if not existing:
         raise HTTPException(status_code=404, detail="Khong tim thay lead.")

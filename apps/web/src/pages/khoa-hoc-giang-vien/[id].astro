@@ -83,6 +83,7 @@ const courseId = Astro.params.id || "";
 	type ApiResult = {
 		ok?: boolean;
 		message?: string;
+		payUrl?: string;
 		canViewContent?: boolean;
 		course?: {
 			public_id: string;
@@ -214,11 +215,15 @@ const courseId = Astro.params.id || "";
 	if (buyButton instanceof HTMLButtonElement) {
 		buyButton.addEventListener("click", async () => {
 			buyButton.disabled = true;
-			setText(status, "Đang mở quyền học...");
-			const response = await fetch(`/api/marketplace/courses/${courseId}/purchase`, { method: "POST" });
+			setText(status, "Đang tạo giao dịch MoMo...");
+			const response = await fetch("/api/payments/momo/create", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ source: "course", courseIds: [courseId] }),
+			});
 			const result = (await response.json()) as ApiResult;
-			setText(status, result.message || (response.ok ? "Đã mua khóa học." : "Không mua được."));
-			if (response.ok) await loadCourse();
+			setText(status, result.message || (response.ok ? "Đang chuyển sang MoMo..." : "Không tạo được giao dịch."));
+			if (response.ok && result.payUrl) window.location.href = result.payUrl;
 			buyButton.disabled = false;
 		});
 	}

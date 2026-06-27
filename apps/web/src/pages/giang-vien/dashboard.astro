@@ -1,13 +1,6 @@
 ---
-import { env } from "cloudflare:workers";
 import Layout from "../../layouts/Layout.astro";
-import { getCurrentUser } from "../../lib/auth";
 import { site } from "../../lib/site-data";
-
-const currentUser = await getCurrentUser(env.DB, env.SESSION, Astro.request);
-if (!currentUser) return Astro.redirect("/dang-nhap");
-if (currentUser.role === "admin") return Astro.redirect("/admin");
-if (currentUser.role === "student") return Astro.redirect("/hoc-vien/dashboard");
 
 const sidebarItems = [
 	["fa-chart-line", "Dashboard", "/giang-vien/dashboard", true],
@@ -471,8 +464,16 @@ const sidebarItems = [
 		}
 	}
 
-	loadCourses().catch(() => undefined);
-	loadThreads().catch(() => undefined);
+	async function startDashboard() {
+		const response = await fetch("/api/auth/me");
+		const result = (await response.json()) as { user?: { role?: string } };
+		if (!response.ok || !result.user) return window.location.replace("/dang-nhap");
+		if (result.user.role === "admin") return window.location.replace("/admin");
+		if (result.user.role !== "instructor") return window.location.replace("/hoc-vien/dashboard");
+		await Promise.all([loadCourses(), loadThreads()]);
+	}
+
+	startDashboard().catch(() => window.location.replace("/dang-nhap"));
 </script>
 
 <style>

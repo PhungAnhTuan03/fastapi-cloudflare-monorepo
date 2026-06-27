@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.database import all_rows, execute, one
 from core.security import current_user
@@ -38,7 +38,7 @@ async def overview(user: dict = Depends(current_user)) -> dict:
 
 
 @router.get("/users")
-async def users(role: str = "", q: str = "", limit: int = 50, user: dict = Depends(current_user)) -> dict:
+async def users(role: str = "", q: str = "", limit: int = Query(default=50, ge=1, le=100), user: dict = Depends(current_user)) -> dict:
     require_admin(user)
     where: list[str] = []
     params: list = []
@@ -76,7 +76,7 @@ COURSE_LIST_SQL = """SELECT c.public_id, c.title, c.price, c.status, c.created_a
 
 
 @router.get("/courses")
-async def courses(status: str = "", q: str = "", limit: int = 50, user: dict = Depends(current_user)) -> dict:
+async def courses(status: str = "", q: str = "", limit: int = Query(default=50, ge=1, le=100), user: dict = Depends(current_user)) -> dict:
     require_admin(user)
     where: list[str] = []
     params: list = []
@@ -103,7 +103,7 @@ async def patch_course(payload: dict, user: dict = Depends(current_user)) -> dic
 
 
 @router.get("/leads")
-async def leads(status: str = "", q: str = "", limit: int = 50, user: dict = Depends(current_user)) -> dict:
+async def leads(status: str = "", q: str = "", limit: int = Query(default=50, ge=1, le=100), user: dict = Depends(current_user)) -> dict:
     require_admin(user)
     where: list[str] = []
     params: list = []
@@ -125,6 +125,8 @@ async def patch_lead(payload: dict, user: dict = Depends(current_user)) -> dict:
     lead = await one("SELECT id FROM business_leads WHERE public_id = ?", (public_id,))
     if not lead:
         raise HTTPException(status_code=404, detail="Khong tim thay lead.")
+    if payload.get("status") not in {None, "new", "contacted", "consulting", "scheduled", "qualified", "won", "lost"}:
+        raise HTTPException(status_code=400, detail="Trang thai lead khong hop le.")
     await execute("UPDATE business_leads SET status = COALESCE(?, status), assigned_to = ?, updated_at = CURRENT_TIMESTAMP WHERE public_id = ?", (payload.get("status"), payload.get("assignedTo") or None, public_id))
     if payload.get("note"):
         await execute("INSERT INTO business_lead_events (lead_id, event_type, note, actor_id) VALUES (?, 'admin_update', ?, ?)", (lead["id"], str(payload["note"]), user["public_id"]))

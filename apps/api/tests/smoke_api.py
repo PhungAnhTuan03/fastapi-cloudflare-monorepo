@@ -85,6 +85,8 @@ def main() -> None:
     assert expect(public, "GET", "/")["service"] == "my-business-api"
     openapi = expect(public, "GET", "/openapi.json")
 
+    expect(public, "POST", "/api/contact", (400,), payload={"email": "bad", "message": ""})
+
     contact = expect(public, "POST", "/api/contact", payload={
         "name": "Smoke Contact",
         "email": f"contact-{suffix}@example.com",
@@ -133,18 +135,34 @@ def main() -> None:
     assert any(item["public_id"] == course_id for item in courses["courses"])
     locked = expect(public, "GET", f"/api/marketplace/courses/{course_id}")
     assert locked["canViewContent"] is False
+    instructor_profile = expect(public, "GET", f"/api/profiles/{instructor_user['public_id']}")
+    assert instructor_profile["profile"]["canViewFullProfile"] is False
+
+    unauth_upload_body, unauth_upload_type = multipart_file("blocked.png", b"png", "image/png")
+    expect(public, "POST", "/api/upload", (401,), unauth_upload_body, unauth_upload_type)
 
     expect(student, "POST", "/api/cart", payload={"courseId": course_id})
     cart = expect(student, "GET", "/api/cart")
     assert len(cart["items"]) == 1
     expect(student, "DELETE", f"/api/cart/{cart['items'][0]['id']}")
     expect(student, "POST", "/api/cart", payload={"courseId": course_id})
-    checkout = expect(student, "POST", "/api/cart", payload={"action": "checkout"})
-    assert checkout["count"] == 1
-    expect(student, "POST", f"/api/marketplace/courses/{course_id}/purchase")
+    expect(student, "POST", "/api/cart", (409,), payload={"action": "checkout"})
+    expect(student, "POST", f"/api/marketplace/courses/{course_id}/purchase", (409,))
+    expect(student, "POST", "/api/payments/momo/create", (503,), payload={"source": "course", "courseIds": [course_id]})
+    with sqlite3.connect(DB_PATH) as db:
+        purchase_count = db.execute("SELECT COUNT(*) FROM course_purchases WHERE student_id = (SELECT id FROM auth_users WHERE public_id = ?)", (student_user["public_id"],)).fetchone()[0]
+        assert purchase_count == 0, "Failed or unverified payment must not grant course access"
+        db.execute(
+            """INSERT INTO course_purchases (student_id, course_id, instructor_id, status, amount, currency)
+            SELECT s.id, c.id, c.instructor_id, 'active', c.price, c.currency
+            FROM auth_users s, instructor_courses c WHERE s.public_id = ? AND c.public_id = ?""",
+            (student_user["public_id"], course_id),
+        )
+        db.commit()
     assert expect(student, "GET", "/api/student/courses")["courses"]
     unlocked = expect(student, "GET", f"/api/marketplace/courses/{course_id}")
     assert unlocked["canViewContent"] and unlocked["lessons"] and unlocked["materials"]
+    assert expect(student, "GET", f"/api/profiles/{instructor_user['public_id']}")["profile"]["canViewFullProfile"] is True
 
     expect(student, "POST", f"/api/messages/{course_id}", payload={"body": "Xin chao giang vien"})
     thread = expect(student, "GET", f"/api/messages/{course_id}")

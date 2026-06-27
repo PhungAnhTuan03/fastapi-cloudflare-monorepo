@@ -67,7 +67,45 @@ Neu domain da duoc quan ly boi Cloudflare, tao Worker Routes:
 - API Worker: `app.example.com/media/*`
 - Web Worker: `app.example.com/*`
 
-Khong dat `PUBLIC_API_BASE_URL` cho Web build. Frontend se goi `/api/*` cung origin, cookie dang nhap va SSR hoat dong dung.
+Dat `PUBLIC_API_BASE_URL` cho Web build tro ve FastAPI Worker, vi cac API TypeScript cu da duoc go bo:
+
+```text
+PUBLIC_API_BASE_URL=https://my-business-fastapi.patbusiness.workers.dev
+```
+
+### Tach rieng Web FastAPI
+
+Worker `my-business` la production rieng cua du an My Business goc. Khong deploy ban FastAPI len Worker nay.
+
+Ban clone UX/UI + Astro + EmDash + ReactJS dung FastAPI Python backend nam tai:
+
+```text
+apps/web
+```
+
+Worker rieng cua ban clone FastAPI:
+
+```text
+my-business-fastapi-web
+```
+
+Deploy Web clone FastAPI:
+
+```bash
+npm run deploy:web
+```
+
+Production URL:
+
+```text
+https://my-business-fastapi-web.patbusiness.workers.dev
+```
+
+FastAPI backend van nam tai:
+
+```text
+https://my-business-fastapi.patbusiness.workers.dev
+```
 
 ### Chi dung URL mien phi workers.dev
 
@@ -77,7 +115,7 @@ Dat environment variable sau trong Web project:
 PUBLIC_API_BASE_URL=https://my-business-fastapi.<workers-subdomain>.workers.dev
 ```
 
-Sau khi doi bien build-time nay, deploy lai Web project. Hai hostname `workers.dev` khac nhau khong chia se cookie host-only, vi vay cac trang SSR can dang nhap khong nen dung cau hinh nay cho production.
+Sau khi doi bien build-time nay, deploy lai Web clone FastAPI.
 
 ## 6. Kiem tra sau deploy
 

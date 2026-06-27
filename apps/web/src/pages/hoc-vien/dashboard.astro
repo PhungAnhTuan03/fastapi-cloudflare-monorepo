@@ -1,13 +1,6 @@
 ---
-import { env } from "cloudflare:workers";
 import Layout from "../../layouts/Layout.astro";
-import { getCurrentUser } from "../../lib/auth";
 import { site } from "../../lib/site-data";
-
-const currentUser = await getCurrentUser(env.DB, env.SESSION, Astro.request);
-if (!currentUser) return Astro.redirect("/dang-nhap");
-if (currentUser.role === "admin") return Astro.redirect("/admin");
-if (currentUser.role === "instructor") return Astro.redirect("/giang-vien/dashboard");
 
 const sidebarItems = [
 	["fa-table-columns", "Dashboard", "/hoc-vien/dashboard", true],
@@ -226,12 +219,6 @@ const sidebarItems = [
 		if (target instanceof HTMLElement) target.textContent = value;
 	}
 
-	async function hydrateStudentName() {
-		const response = await fetch("/api/auth/me");
-		const result = (await response.json()) as MeResult;
-		if (result.user?.fullName) setText(studentName, result.user.fullName);
-	}
-
 	async function loadMyCourses() {
 		const response = await fetch("/api/student/courses");
 		const result = (await response.json()) as StudentCoursesResult;
@@ -293,8 +280,17 @@ const sidebarItems = [
 				</div>`;
 	}
 
-	hydrateStudentName().catch(() => undefined);
-	loadMyCourses().catch(() => undefined);
+	async function startDashboard() {
+		const response = await fetch("/api/auth/me");
+		const result = (await response.json()) as MeResult & { user?: { fullName?: string; role?: string } };
+		if (!response.ok || !result.user) return window.location.replace("/dang-nhap");
+		if (result.user.role === "admin") return window.location.replace("/admin");
+		if (result.user.role === "instructor") return window.location.replace("/giang-vien/dashboard");
+		if (result.user.fullName) setText(studentName, result.user.fullName);
+		await loadMyCourses();
+	}
+
+	startDashboard().catch(() => window.location.replace("/dang-nhap"));
 </script>
 
 <style>

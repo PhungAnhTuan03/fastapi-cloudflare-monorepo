@@ -16,6 +16,10 @@
     {
       "binding": "SESSION",
       "id": "a22fa50148874453b65504572062810d"
+    },
+    {
+      "binding": "CACHE",
+      "id": "1a2a9637493a4bdb83305e580e0f803f"
     }
   ],
   "r2_buckets": [
@@ -25,7 +29,9 @@
     }
   ],
   "vars": {
-    "SITE_URL": "http://127.0.0.1:4322"
+    "SITE_URL": "https://my-business.patbusiness.workers.dev",
+    "MOMO_API_URL": "https://test-payment.momo.vn/v2/gateway/api/create",
+    "MOMO_QUERY_URL": "https://test-payment.momo.vn/v2/gateway/api/query"
   },
   "observability": {
     "enabled": true

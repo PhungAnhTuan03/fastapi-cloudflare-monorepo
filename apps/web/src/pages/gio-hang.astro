@@ -96,6 +96,7 @@ const schema = {
 		ok?: boolean;
 		message?: string;
 		items?: CartItem[];
+		payUrl?: string;
 	};
 
 	const list = document.querySelector("[data-cart-items]");
@@ -221,15 +222,15 @@ const schema = {
 	if (checkoutButton instanceof HTMLButtonElement) {
 		checkoutButton.addEventListener("click", async () => {
 			checkoutButton.disabled = true;
-			setText(status, "Đang checkout khóa học...");
-			const response = await fetch("/api/cart", {
+			setText(status, "Đang tạo giao dịch MoMo...");
+			const response = await fetch("/api/payments/momo/create", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ checkout: true }),
+				body: JSON.stringify({ source: "cart", courseIds: [] }),
 			});
 			const result = (await response.json()) as ApiResult;
-			setText(status, result.message || (response.ok ? "Thanh toán thành công." : "Không checkout được."));
-			if (response.ok) window.location.href = "/hoc-vien/dashboard";
+			setText(status, result.message || (response.ok ? "Đang chuyển sang MoMo..." : "Không tạo được giao dịch."));
+			if (response.ok && result.payUrl) window.location.href = result.payUrl;
 			checkoutButton.disabled = false;
 		});
 	}

@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "my-business",
+	"name": "my-business-fastapi-web",
 	"main": "./src/worker.ts",
 	"workers_dev": true,
 	"preview_urls": true,
@@ -41,7 +41,8 @@
 		}
 	],
 	"vars": {
-		"SITE_URL": "https://my-business.patbusiness.workers.dev",
+		"SITE_URL": "https://my-business-fastapi-web.patbusiness.workers.dev",
+		"PUBLIC_API_BASE_URL": "https://my-business-fastapi.patbusiness.workers.dev",
 		"ADMIN_EMAIL": "phungtuan23122003@gmail.com"
 	}
 }

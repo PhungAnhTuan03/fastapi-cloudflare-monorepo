@@ -4,7 +4,7 @@ import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Sequence
 
 
 API_ROOT = Path(__file__).resolve().parents[2]
@@ -60,8 +60,9 @@ def initialize_database() -> None:
         return
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with connection() as db:
-        for migration in sorted(MIGRATIONS_DIR.glob("000[3-8]_*.sql")):
-            db.executescript(migration.read_text(encoding="utf-8"))
+        for migration in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql")):
+            if int(migration.name.split("_", 1)[0]) >= 3:
+                db.executescript(migration.read_text(encoding="utf-8"))
 
 
 async def one(sql: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
@@ -91,3 +92,14 @@ async def execute(sql: str, params: tuple[Any, ...] = ()) -> dict[str, Any]:
     with connection() as db:
         cursor = db.execute(sql, params)
         return {"changes": cursor.rowcount, "last_row_id": cursor.lastrowid}
+
+
+async def execute_batch(statements: Sequence[tuple[str, tuple[Any, ...]]]) -> None:
+    env = runtime_env()
+    if env is not None and hasattr(env, "DB"):
+        prepared = [env.DB.prepare(sql).bind(*params) for sql, params in statements]
+        await env.DB.batch(prepared)
+        return
+    with connection() as db:
+        for sql, params in statements:
+            db.execute(sql, params)

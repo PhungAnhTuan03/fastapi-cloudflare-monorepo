@@ -35,6 +35,10 @@ $server = Start-Process -FilePath $python `
     -PassThru
 
 try {
+    & $python -m unittest discover -s (Join-Path $apiRoot "tests") -p "test_*.py"
+    if ($LASTEXITCODE -ne 0) {
+        throw "API unit tests failed."
+    }
     $ready = $false
     for ($attempt = 0; $attempt -lt 20; $attempt += 1) {
         Start-Sleep -Milliseconds 500

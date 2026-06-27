@@ -1,54 +1,39 @@
 ---
-import { env } from "cloudflare:workers";
 import Layout from "../../layouts/Layout.astro";
-import { getCurrentUser } from "../../lib/auth";
-import { getProfileForViewer } from "../../lib/learning";
 import { site } from "../../lib/site-data";
 
-const viewer = await getCurrentUser(env.DB, env.SESSION, Astro.request);
-const profile = await getProfileForViewer(env.DB, Astro.params.id || "", viewer);
-
-if (!profile) {
-	return Astro.redirect("/404");
-}
-
-const roleLabel = profile.role === "instructor" ? "Giang vien" : "Hoc vien";
-const skills = (profile.expertise || "React, NodeJS, Java, Spring Boot, Astro, Cloudflare")
-	.split(",")
-	.map((item) => item.trim())
-	.filter(Boolean)
-	.slice(0, 8);
+const profileId = Astro.params.id || "";
+const profile = { fullName: "Dang tai...", role: "student", avatarUrl: null, headline: "", bio: "", websiteUrl: "" };
+const roleLabel = "Ho so";
+const skills: string[] = [];
 ---
 
 <Layout
 	title={`${profile.fullName} - Ho so`}
 	description={`Ho so ${roleLabel.toLowerCase()} tai ${site.name}.`}
 >
-	<section class="profile-page">
+	<section class="profile-page" data-profile-root data-profile-id={profileId}>
 		<div class="container profile-shell">
 			<section class="profile-hero card">
-				<div class="profile-avatar">
+				<div class="profile-avatar" data-profile-avatar>
 					{profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.fullName} /> : <span>{profile.fullName.slice(0, 2).toUpperCase()}</span>}
 				</div>
 				<div class="profile-main">
-					<span class="profile-role">
+					<span class="profile-role" data-profile-role>
 						<i class="fa-solid fa-id-card" aria-hidden="true"></i>
 						{roleLabel}
 					</span>
-					<h1>{profile.fullName}</h1>
-					{
-						profile.canViewFullProfile ? (
-							<>
-								<strong class="headline">{profile.headline || "Chua cap nhat tieu de ho so."}</strong>
-								<p>{profile.bio || "Nguoi dung chua cap nhat gioi thieu chi tiet."}</p>
+					<h1 data-profile-name>{profile.fullName}</h1>
+					<div class="profile-full" data-profile-full>
+								<strong class="headline" data-profile-headline>{profile.headline || "Chua cap nhat tieu de ho so."}</strong>
+								<p data-profile-bio>{profile.bio || "Nguoi dung chua cap nhat gioi thieu chi tiet."}</p>
 								<div class="social-row">
-									{profile.websiteUrl && <a href={profile.websiteUrl} target="_blank" rel="noreferrer"><i class="fa-solid fa-globe" aria-hidden="true"></i> Website</a>}
+									<a href="#" data-profile-website target="_blank" rel="noreferrer" hidden><i class="fa-solid fa-globe" aria-hidden="true"></i> Website</a>
 									<a href="/tin-nhan"><i class="fa-regular fa-message" aria-hidden="true"></i> Tin nhan</a>
 									<a href="/marketplace"><i class="fa-solid fa-store" aria-hidden="true"></i> Khoa hoc</a>
 								</div>
-							</>
-						) : (
-							<div class="locked">
+					</div>
+							<div class="locked" data-profile-locked hidden>
 								<i class="fa-solid fa-lock" aria-hidden="true"></i>
 								<div>
 									<strong>Ho so dang duoc bao ve</strong>
@@ -56,18 +41,14 @@ const skills = (profile.expertise || "React, NodeJS, Java, Spring Boot, Astro, C
 								</div>
 								<a href="/marketplace" class="btn btn-primary">Xem khoa hoc dang ban</a>
 							</div>
-						)
-					}
 				</div>
 			</section>
 
-			{
-				profile.canViewFullProfile && (
-					<section class="profile-content">
+					<section class="profile-content" data-profile-content>
 						<aside class="profile-side">
 							<div class="side-card card">
 								<h2>Skills</h2>
-								<div class="skill-list">
+								<div class="skill-list" data-profile-skills>
 									{skills.map((skill) => <span>{skill}</span>)}
 								</div>
 							</div>
@@ -145,13 +126,63 @@ const skills = (profile.expertise || "React, NodeJS, Java, Spring Boot, Astro, C
 							</div>
 						</div>
 					</section>
-				)
-			}
 		</div>
 	</section>
 </Layout>
 
 <script>
+	type ProfileResult = {
+		ok?: boolean;
+		profile?: {
+			fullName: string;
+			role: string;
+			canViewFullProfile: boolean;
+			headline?: string | null;
+			bio?: string | null;
+			avatarUrl?: string | null;
+			expertise?: string | null;
+			websiteUrl?: string | null;
+		};
+	};
+	const root = document.querySelector("[data-profile-root]");
+	const profileId = root instanceof HTMLElement ? root.dataset.profileId || "" : "";
+	const setText = (selector: string, value: string) => {
+		const target = document.querySelector(selector);
+		if (target instanceof HTMLElement) target.textContent = value;
+	};
+	const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] || char);
+
+	async function loadProfile() {
+		const response = await fetch(`/api/profiles/${encodeURIComponent(profileId)}`);
+		const result = (await response.json()) as ProfileResult;
+		if (!response.ok || !result.profile) return window.location.replace("/404");
+		const profile = result.profile;
+		setText("[data-profile-name]", profile.fullName);
+		setText("[data-profile-role]", profile.role === "instructor" ? "Giang vien" : "Hoc vien");
+		const avatar = document.querySelector("[data-profile-avatar]");
+		if (avatar instanceof HTMLElement) avatar.innerHTML = profile.avatarUrl
+			? `<img src="${escapeHtml(profile.avatarUrl)}" alt="${escapeHtml(profile.fullName)}" />`
+			: `<span>${escapeHtml(profile.fullName.slice(0, 2).toUpperCase())}</span>`;
+		const full = document.querySelector("[data-profile-full]");
+		const content = document.querySelector("[data-profile-content]");
+		const locked = document.querySelector("[data-profile-locked]");
+		if (full instanceof HTMLElement) full.hidden = !profile.canViewFullProfile;
+		if (content instanceof HTMLElement) content.hidden = !profile.canViewFullProfile;
+		if (locked instanceof HTMLElement) locked.hidden = profile.canViewFullProfile;
+		if (!profile.canViewFullProfile) return;
+		setText("[data-profile-headline]", profile.headline || "Chua cap nhat tieu de ho so.");
+		setText("[data-profile-bio]", profile.bio || "Nguoi dung chua cap nhat gioi thieu chi tiet.");
+		const website = document.querySelector("[data-profile-website]");
+		if (website instanceof HTMLAnchorElement && profile.websiteUrl) {
+			website.href = profile.websiteUrl;
+			website.hidden = false;
+		}
+		const skills = document.querySelector("[data-profile-skills]");
+		if (skills instanceof HTMLElement) skills.innerHTML = (profile.expertise || "React, NodeJS, Java, Spring Boot, Astro, Cloudflare")
+			.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 8)
+			.map((item) => `<span>${escapeHtml(item)}</span>`).join("");
+	}
+
 	const tabButtons = document.querySelectorAll("[data-tab]");
 	const panels = document.querySelectorAll("[data-panel]");
 
@@ -162,6 +193,7 @@ const skills = (profile.expertise || "React, NodeJS, Java, Spring Boot, Astro, C
 			for (const panel of panels) panel.classList.toggle("active", panel.getAttribute("data-panel") === key);
 		});
 	}
+	loadProfile().catch(() => window.location.replace("/404"));
 </script>
 
 <style>

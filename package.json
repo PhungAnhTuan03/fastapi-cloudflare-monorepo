@@ -9,6 +9,11 @@
     "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1",
     "dev:web": "set ASTRO_TELEMETRY_DISABLED=1&& set XDG_CONFIG_HOME=.wrangler-xdg&& npm --workspace apps/web run dev",
     "build:web": "npm --workspace apps/web run build",
+    "typecheck": "npm --workspace apps/web run typecheck",
+    "check": "npm run typecheck && npm run test:api",
+    "build:check": "npm run check && npm run build:web",
+    "audit": "npm audit",
+    "perf:api": "k6 run tests/performance/api-load-test.js",
     "preview:web": "set ASTRO_TELEMETRY_DISABLED=1&& set XDG_CONFIG_HOME=.wrangler-xdg&& npm --workspace apps/web run preview",
     "sync:api": "cd apps/api && python -m uv sync",
     "test:api": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-api.ps1",
@@ -18,7 +23,7 @@
     "migrate:api:remote": "cd apps/api && npx wrangler d1 migrations apply emdash-db --remote",
     "deploy:api": "cd apps/api && python -m uv run pywrangler deploy",
     "deploy:web:built": "cd apps/web && npx wrangler deploy",
-    "deploy:web": "npm run build:web && npm run deploy:web:built"
+    "deploy:web": "set PUBLIC_API_BASE_URL=https://my-business-fastapi.patbusiness.workers.dev&& npm run build:web && npm run deploy:web:built"
   },
   "devDependencies": {
     "wrangler": "latest"

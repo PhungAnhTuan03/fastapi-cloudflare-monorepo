@@ -1,11 +1,12 @@
 import re
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 
 from core.database import all_rows, execute, one
-from core.security import current_user
+from core.rate_limit import enforce_rate_limit
+from core.security import current_user, optional_user
 
 
 router = APIRouter(prefix="/api", tags=["learning"])
@@ -17,17 +18,50 @@ def require_instructor(user: dict) -> None:
 
 
 class ProfilePayload(BaseModel):
-    headline: str = ""
-    bio: str = ""
-    avatarUrl: str = ""
-    expertise: str = ""
-    websiteUrl: str = ""
+    headline: str = Field(default="", max_length=180)
+    bio: str = Field(default="", max_length=5000)
+    avatarUrl: str = Field(default="", max_length=2000)
+    expertise: str = Field(default="", max_length=1000)
+    websiteUrl: str = Field(default="", max_length=2000)
 
 
 @router.get("/profile")
 async def get_profile(user: dict = Depends(current_user)) -> dict:
     profile = await one("SELECT * FROM user_profiles WHERE user_id = ?", (user["id"],)) or {}
     return {"ok": True, "profile": {**profile, "publicId": user["public_id"], "fullName": user["full_name"], "role": user["role"]}}
+
+
+@router.get("/profiles/{public_id}")
+async def public_profile(public_id: str, viewer: dict | None = Depends(optional_user)) -> dict:
+    profile = await one(
+        """SELECT u.id, u.public_id, u.full_name, u.role, p.headline, p.bio,
+        p.avatar_url, p.expertise, p.website_url FROM auth_users u
+        LEFT JOIN user_profiles p ON p.user_id = u.id
+        WHERE u.public_id = ? AND u.status = 'active'""",
+        (public_id,),
+    )
+    if not profile:
+        raise HTTPException(status_code=404, detail="Khong tim thay ho so.")
+    can_view = profile["role"] != "instructor" or bool(viewer and (viewer["id"] == profile["id"] or viewer["role"] == "instructor"))
+    if not can_view and viewer and viewer["role"] == "student":
+        can_view = bool(await one(
+            "SELECT id FROM course_purchases WHERE student_id = ? AND instructor_id = ? AND status = 'active' LIMIT 1",
+            (viewer["id"], profile["id"]),
+        ))
+    return {
+        "ok": True,
+        "profile": {
+            "publicId": profile["public_id"],
+            "fullName": profile["full_name"],
+            "role": profile["role"],
+            "canViewFullProfile": can_view,
+            "headline": profile["headline"] if can_view else None,
+            "bio": profile["bio"] if can_view else None,
+            "avatarUrl": profile["avatar_url"] if can_view else None,
+            "expertise": profile["expertise"] if can_view else None,
+            "websiteUrl": profile["website_url"] if can_view else None,
+        },
+    }
 
 
 @router.patch("/profile")
@@ -165,8 +199,10 @@ async def student_courses(user: dict = Depends(current_user)) -> dict:
 
 @router.get("/cart")
 async def get_cart(user: dict = Depends(current_user)) -> dict:
-    items = await all_rows("""SELECT ci.id, c.public_id AS course_id, c.title, c.price, c.currency, c.cover_url
+    items = await all_rows("""SELECT ci.id, c.public_id AS course_id, c.title, c.price, c.currency, c.cover_url,
+        u.full_name AS instructor_name, cp.code AS coupon_code, cp.discount_type, cp.discount_value
         FROM cart_items ci JOIN instructor_courses c ON c.id = ci.course_id
+        JOIN auth_users u ON u.id = c.instructor_id LEFT JOIN coupons cp ON cp.id = ci.coupon_id
         WHERE ci.user_id = ? ORDER BY ci.created_at DESC""", (user["id"],))
     return {"ok": True, "items": items}
 
@@ -175,11 +211,25 @@ async def get_cart(user: dict = Depends(current_user)) -> dict:
 async def cart_action(payload: dict, user: dict = Depends(current_user)) -> dict:
     action = payload.get("action", "add")
     if action == "checkout":
-        items = await all_rows("SELECT c.* FROM cart_items ci JOIN instructor_courses c ON c.id = ci.course_id WHERE ci.user_id = ?", (user["id"],))
-        for course in items:
-            await execute("INSERT OR IGNORE INTO course_purchases (student_id, course_id, instructor_id, amount, currency) VALUES (?, ?, ?, ?, ?)", (user["id"], course["id"], course["instructor_id"], course["price"], course["currency"]))
-        await execute("DELETE FROM cart_items WHERE user_id = ?", (user["id"],))
-        return {"ok": True, "count": len(items), "message": "Thanh toan thanh cong."}
+        raise HTTPException(status_code=409, detail="Hay tao giao dich tai /api/payments/momo/create.")
+    if payload.get("code"):
+        code = str(payload["code"]).strip().upper()
+        coupon = await one(
+            """SELECT id FROM coupons WHERE code = ? AND status = 'active'
+            AND (starts_at IS NULL OR starts_at <= CURRENT_TIMESTAMP)
+            AND (expires_at IS NULL OR expires_at >= CURRENT_TIMESTAMP)
+            AND (max_redemptions IS NULL OR used_count < max_redemptions)""",
+            (code,),
+        )
+        if not coupon:
+            raise HTTPException(status_code=400, detail="Coupon khong hop le hoac da het han.")
+        await execute(
+            """UPDATE cart_items SET coupon_id = ? WHERE user_id = ? AND course_id IN
+            (SELECT c.id FROM instructor_courses c JOIN coupons cp ON cp.id = ?
+            WHERE cp.course_id IS NULL OR cp.course_id = c.id)""",
+            (coupon["id"], user["id"], coupon["id"]),
+        )
+        return await get_cart(user)
     course = await one("SELECT id FROM instructor_courses WHERE public_id = ? AND status = 'published'", (payload.get("courseId", ""),))
     if not course:
         raise HTTPException(status_code=404, detail="Khong tim thay khoa hoc.")
@@ -220,12 +270,15 @@ async def messages(course_id: str, studentId: str = "", user: dict = Depends(cur
 
 
 @router.post("/messages/{course_id}")
-async def send_message(course_id: str, payload: dict, user: dict = Depends(current_user)) -> dict:
+async def send_message(course_id: str, payload: dict, request: Request, user: dict = Depends(current_user)) -> dict:
+    await enforce_rate_limit(request, f"message:{user['id']}", 60, 60)
     course = await one("SELECT * FROM instructor_courses WHERE public_id = ?", (course_id,))
     if not course:
         raise HTTPException(status_code=404, detail="Khong tim thay khoa hoc.")
     student_id = user["id"]
     if user["role"] == "instructor":
+        if course["instructor_id"] != user["id"]:
+            raise HTTPException(status_code=403, detail="Ban khong phu trach khoa hoc nay.")
         student = await one("SELECT id FROM auth_users WHERE public_id = ? AND role = 'student'", (str(payload.get("studentPublicId", "")),))
         if not student:
             raise HTTPException(status_code=400, detail="Thieu hoc vien trong thread.")
@@ -234,7 +287,7 @@ async def send_message(course_id: str, payload: dict, user: dict = Depends(curre
     if not purchase:
         raise HTTPException(status_code=403, detail="Ban can mua khoa hoc nay truoc khi nhan tin.")
     body = str(payload.get("body", "")).strip()
-    if not body:
+    if not body or len(body) > 5000:
         raise HTTPException(status_code=400, detail="Tin nhan khong duoc de trong.")
     await execute("INSERT INTO private_messages (course_id, student_id, instructor_id, sender_id, body) VALUES (?, ?, ?, ?, ?)", (course["id"], student_id, course["instructor_id"], user["id"], str(payload.get("body", "")).strip()))
     return {"ok": True, "message": "Da gui tin nhan."}

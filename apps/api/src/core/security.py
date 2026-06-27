@@ -83,8 +83,28 @@ async def optional_user(request: Request, sv_auth: str | None = Cookie(default=N
 
 
 def public_user(user: dict) -> dict:
-    return {key: user.get(key) for key in ("id", "public_id", "full_name", "email", "phone", "role", "status")}
+    return {
+        "id": user.get("public_id"),
+        "public_id": user.get("public_id"),
+        "fullName": user.get("full_name"),
+        "full_name": user.get("full_name"),
+        "email": user.get("email"),
+        "phone": user.get("phone"),
+        "role": user.get("role"),
+        "status": user.get("status"),
+    }
 
 
 def role_home(role: str) -> str:
     return "/admin" if role == "admin" else "/giang-vien/dashboard" if role == "instructor" else "/hoc-vien/dashboard"
+
+
+def cookie_options(request: Request) -> dict:
+    forwarded_proto = request.headers.get("x-forwarded-proto", "")
+    secure = request.url.scheme == "https" or forwarded_proto == "https"
+    return {
+        "httponly": True,
+        "secure": secure,
+        "samesite": "none" if secure else "lax",
+        "path": "/",
+    }

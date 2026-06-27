@@ -1,20 +1,27 @@
 ---
-import { env } from "cloudflare:workers";
-import { getCurrentUser } from "../lib/auth";
-
-const user = await getCurrentUser(env.DB, env.SESSION, Astro.request);
-
-if (!user) {
-	return Astro.redirect("/dang-nhap");
-}
-
-if (user.role === "admin") {
-	return Astro.redirect("/admin");
-}
-
-if (user.role === "instructor") {
-	return Astro.redirect("/giang-vien/dashboard");
-}
-
-return Astro.redirect("/hoc-vien/dashboard");
+import Layout from "../layouts/Layout.astro";
+import { site } from "../lib/site-data";
 ---
+
+<Layout title={`Dashboard - ${site.name}`} description="Dang chuyen den dashboard phu hop.">
+	<main class="dashboard-loading" aria-live="polite">Dang tai dashboard...</main>
+</Layout>
+
+<script>
+	async function routeDashboard() {
+		const response = await fetch("/api/auth/me");
+		if (!response.ok) return window.location.replace("/dang-nhap");
+		const result = (await response.json()) as { user?: { role?: string } };
+		const target = result.user?.role === "admin"
+			? "/admin"
+			: result.user?.role === "instructor"
+				? "/giang-vien/dashboard"
+				: "/hoc-vien/dashboard";
+		window.location.replace(target);
+	}
+	routeDashboard().catch(() => window.location.replace("/dang-nhap"));
+</script>
+
+<style>
+	.dashboard-loading { min-height: 55vh; display: grid; place-items: center; color: var(--muted); }
+</style>

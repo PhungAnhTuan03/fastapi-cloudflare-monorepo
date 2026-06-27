@@ -6,9 +6,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
 
 from core.database import API_ROOT, execute, runtime_env
+from core.rate_limit import enforce_rate_limit
+from core.security import current_user
 
 
 router = APIRouter(prefix="/api", tags=["public"])
@@ -19,6 +21,7 @@ MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 
 @router.post("/contact")
 async def contact(request: Request) -> dict:
+    await enforce_rate_limit(request, "contact", 8, 600)
     content_type = request.headers.get("content-type", "")
     if "application/json" in content_type:
         payload = await request.json()
@@ -34,10 +37,10 @@ async def contact(request: Request) -> dict:
 
     if str(payload.get("website", "")).strip():
         return {"ok": True, "message": "Thong tin da duoc ghi nhan.", "emailSent": False}
-    if not email or not message:
-        return {"ok": False, "message": "Email va noi dung la bat buoc."}
+    if not email or not message or len(message) > 5000:
+        raise HTTPException(status_code=400, detail="Email va noi dung hop le la bat buoc.")
     if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
-        return {"ok": False, "message": "Email khong hop le."}
+        raise HTTPException(status_code=400, detail="Email khong hop le.")
 
     result = await execute(
         "INSERT INTO contacts (name, email, phone, subject, message, ip_address, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -53,12 +56,13 @@ async def contact(request: Request) -> dict:
 
 
 @router.post("/upload", status_code=201)
-async def upload(file: UploadFile, request: Request) -> dict:
+async def upload(file: UploadFile, request: Request, user: dict = Depends(current_user)) -> dict:
+    await enforce_rate_limit(request, f"upload:{user['id']}", 20, 600)
     if file.content_type not in ALLOWED_UPLOAD_TYPES:
-        return {"error": "Dinh dang khong duoc phep"}
+        raise HTTPException(status_code=415, detail="Dinh dang khong duoc phep")
     content = await file.read(MAX_UPLOAD_SIZE + 1)
     if len(content) > MAX_UPLOAD_SIZE:
-        return {"error": "File qua lon (max 10MB)"}
+        raise HTTPException(status_code=413, detail="File qua lon (max 10MB)")
 
     extension = Path(file.filename or "upload.bin").suffix.lower() or ".bin"
     now = datetime.now(timezone.utc)
